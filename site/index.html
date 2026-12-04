@@ -65,6 +65,20 @@ button,input{font:inherit;color:inherit}
 .tmap button{position:absolute;border:1px solid #0d1110;padding:4px 6px;cursor:pointer;color:#fff;font:600 12px/1.2 Inter,sans-serif;text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}
 .tmap button b{font-size:clamp(11px,1.3vw,18px)}.tmap button span{font-weight:500;opacity:.92}
 .tmap button:hover{outline:2px solid #fff;z-index:2}
+.livebtn{border:1px solid #b8f5d0;background:none;color:#b8f5d0;border-radius:99px;padding:6px 14px;min-height:36px;cursor:pointer;font-weight:600;font-size:13px}
+.livebtn[aria-pressed=true]{background:#b8f5d0;color:#0c3a22}
+.livepanel{grid-column:1/-1;background:#151b19;border:1px solid #2c3532;border-radius:16px;padding:16px 18px;display:grid;gap:10px;color:#eef1ef}
+.livepanel h3{font-size:18px;color:#b8f5d0}.livepanel p,.livepanel ol{margin:0;font-size:14px;color:#c5ccc8}.livepanel ol{padding-left:20px}
+.livepanel a{color:#b8f5d0}
+.livepanel .row{display:flex;flex-wrap:wrap;gap:8px}
+.livepanel input{flex:1 1 260px;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #3a4440;background:#0d1110;color:#eef1ef;min-height:44px}
+.livepanel button{border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600;border:1px solid #b8f5d0}
+.livepanel .save{background:#b8f5d0;color:#0c3a22}.livepanel .off{background:none;color:#b8f5d0}
+.tape{grid-column:1/-1;min-height:46px;border-radius:12px;overflow:hidden}
+.tape .note{font-size:11px;color:#9aa39f;margin:2px 0 0}
+@keyframes fu{from{background:#4fd18b55}to{background:transparent}}@keyframes fd{from{background:#ff7a6e55}to{background:transparent}}
+.flash-up{animation:fu 1s ease-out}.flash-down{animation:fd 1s ease-out}
+.tvlink{text-decoration:none;display:inline-flex;align-items:center}
 @media(max-width:700px){.top .wrap{grid-template-columns:1fr}.meta{justify-items:start}.tiles{grid-template-columns:1fr 1fr}.tiles .tile:last-child{grid-column:1/-1}.results li{grid-template-columns:auto 60px minmax(0,1fr) auto}.results li .p{display:none}}
 </style>
 <header class="band top">
@@ -73,7 +87,17 @@ button,input{font:inherit;color:inherit}
     <div class="meta">
       <div class="lang" role="group" aria-label="Language / ভাষা"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="bn" aria-pressed="false">বাংলা</button></div>
       <span class="pill"><i id="livedot"></i><span id="stamp"></span></span><div id="mkt"></div>
+      <button type="button" class="livebtn" id="livebtn" aria-expanded="false" aria-controls="livepanel" aria-pressed="false"></button>
     </div>
+    <div class="livepanel" id="livepanel" hidden>
+      <h3 data-i18n="lv_title"></h3>
+      <p data-i18n="lv_what"></p>
+      <ol><li><span data-i18n="lv_s1"></span> <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io/register</a></li><li data-i18n="lv_s2"></li><li data-i18n="lv_s3"></li></ol>
+      <form class="row" id="liveform"><input id="fhkey" type="text" autocomplete="off" spellcheck="false" aria-label="Finnhub API key"><button class="save" type="submit" data-i18n="lv_save"></button><button class="off" type="button" id="liveoff" data-i18n="lv_off"></button></form>
+      <p id="livestate" aria-live="polite"></p>
+      <p data-i18n="lv_note"></p>
+    </div>
+    <div class="tape"><div id="tape"></div><p class="note" data-i18n="tape_note"></p></div>
     <div class="tiles" id="tiles"></div>
     <div class="search" role="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -178,7 +202,7 @@ th{font-weight:600;color:var(--mute);font-size:12.5px}td.rr,th.rr{text-align:rig
 </style>
 <section class="band stock" id="stock" aria-live="polite">
   <div class="wrap">
-    <div class="shead"><h2 id="s-sym">—</h2><span class="p num" id="s-px"></span><span class="num" id="s-chg"></span><button type="button" class="btn ghost" id="star" style="margin-left:auto"></button><span class="nm" id="s-nm"></span></div>
+    <div class="shead"><h2 id="s-sym">—</h2><span class="p num" id="s-px"></span><span class="num" id="s-chg"></span><a class="btn ghost tvlink" id="tvlink" target="_blank" rel="noopener" style="margin-left:auto"></a><button type="button" class="btn ghost" id="star"></button><span class="nm" id="s-nm"></span></div>
     <div class="light" id="s-light"></div>
     <div class="sgrid">
       <div>

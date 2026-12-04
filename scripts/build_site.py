@@ -388,14 +388,15 @@ def light_b(q):
         return "r"
     return "y"
 
+TVX = {"NMS": "NASDAQ", "NGM": "NASDAQ", "NCM": "NASDAQ", "NAS": "NASDAQ", "NYQ": "NYSE", "ASE": "AMEX", "PCX": "AMEX", "BTS": "CBOE"}
 rows = []
 for s, q in Q.items():
     if s in A:
         x = A[s]
-        rows.append([s, (x["name"] or "")[:48], x["now"], x["chg_today"] if x["live"] else x["chg"], x["light"], 1, q.get("marketCap") or 0, chunk_key(s)])
+        rows.append([s, (x["name"] or "")[:48], x["now"], x["chg_today"] if x["live"] else x["chg"], x["light"], 1, q.get("marketCap") or 0, chunk_key(s), TVX.get(q.get("exchange"), "")])
     else:
         rows.append([s, (q.get("longName") or q.get("shortName") or s)[:48], r2(q.get("regularMarketPrice")), r2(q.get("regularMarketChangePercent")),
-                     light_b(q), 0, q.get("marketCap") or 0, chunk_key(s)])
+                     light_b(q), 0, q.get("marketCap") or 0, chunk_key(s), TVX.get(q.get("exchange"), "")])
 # info for tier B detail cards, kept in the index file to avoid a second lookup
 def next_earn(q):
     e = earn_date(q)
@@ -403,6 +404,6 @@ def next_earn(q):
 extra = {s: [r2(q.get("fiftyDayAverage")), r2(q.get("twoHundredDayAverage")), r2(q.get("fiftyTwoWeekLow")), r2(q.get("fiftyTwoWeekHigh")),
              next_earn(q), (analyst(q) or {}).get("word"), q.get("fullExchangeName")] for s, q in Q.items() if s not in A}
 rows.sort(key=lambda r: -(r[6] or 0))
-json.dump({"cols": ["s", "name", "price", "chg", "light", "detailed", "mcap", "chunk"], "rows": rows, "extra": extra},
+json.dump({"cols": ["s", "name", "price", "chg", "light", "detailed", "mcap", "chunk", "tvx"], "rows": rows, "extra": extra},
           open(f"{OUT}/index.json", "w"), separators=(",", ":"))
 print("index", len(rows), "tier B with closes", sum(len(m) for m in byb.values()))

@@ -1,6 +1,15 @@
 // Plain-language text for the beginner version. Bangla is written as people speak it, not translated word by word.
 window.I18N = {
 en: {
+  lv_btn: "⚡ Live prices", lv_btn_on: "⚡ Live: on", lv_title: "Live prices, every second",
+  lv_what: "Connect a free Finnhub key and the prices, the % changes and today's candle on this page update every second while the US market is open. The signals and the top 3 still refresh every 30 minutes.",
+  lv_s1: "Create a free account:", lv_s2: "Copy the API key shown on your Finnhub dashboard.", lv_s3: "Paste it here and press Start. It is saved only in this browser — never on GitHub.",
+  lv_save: "Start", lv_off: "Turn off",
+  lv_note: "Live trades come from the IEX exchange: big stocks update every second, small ones less often. Up to 50 stocks at a time (the one you're viewing, the top 3, your list, S&P 500, Nasdaq). Free Finnhub keys are for personal use.",
+  lv_conn: "Connecting…", lv_retry: "Couldn't connect — trying once more…", lv_wait: "Live: connected, waiting for trades (none outside US market hours)", lv_on: "Live: last trade at {t} your time", lv_pill: "Live · last trade {t}",
+  lv_err: "Live prices are off: the key was not accepted or the connection failed ({m}). Check the key and press Start again.",
+  tape_note: "Ticker tape by TradingView: it moves on its own, but stock prices there can be about 15 minutes late.",
+  tv_open: "Open in TradingView",
   live_pill: "Prices as of {t}", live_note: "Not streaming: updates about every 30 minutes on weekdays while the US market is open.",
   live_candle: "today's candle is still forming",
   breadth_t: "Stocks up today", breadth_d: "{u}% up · {d}% down · {a}% above their 50-day average",
@@ -82,6 +91,15 @@ en: {
   f3_h: "Revolut and TradingView", f3: "Neither lets outside apps see your account, so you place orders yourself in Revolut. The indicators work like TradingView's built-in ones."
 },
 bn: {
+  lv_btn: "⚡ লাইভ দাম", lv_btn_on: "⚡ লাইভ: চালু", lv_title: "প্রতি সেকেন্ডে লাইভ দাম",
+  lv_what: "ফ্রি একটা Finnhub কী (key) যোগ করলে আমেরিকার বাজার খোলা থাকা অবস্থায় এই পেজের দাম, শতাংশ পরিবর্তন আর আজকের ক্যান্ডেল প্রতি সেকেন্ডে আপডেট হবে। সিগন্যাল আর সেরা ৩-এর তালিকা আগের মতোই প্রতি ৩০ মিনিটে আপডেট হবে।",
+  lv_s1: "ফ্রি অ্যাকাউন্ট খুলুন:", lv_s2: "Finnhub ড্যাশবোর্ডে যে API key দেখাবে, সেটা কপি করুন।", lv_s3: "এখানে পেস্ট করে Start চাপুন। কী-টা শুধু এই ব্রাউজারেই সেভ থাকে — GitHub-এ কখনো যায় না।",
+  lv_save: "Start", lv_off: "বন্ধ করুন",
+  lv_note: "লাইভ দাম আসে IEX এক্সচেঞ্জের লেনদেন থেকে: বড় শেয়ারগুলো প্রতি সেকেন্ডে আপডেট হয়, ছোটগুলো একটু কম। একসাথে সর্বোচ্চ ৫০টি শেয়ার (যেটা দেখছেন, সেরা ৩টি, আপনার তালিকা, S&P 500 আর Nasdaq)। ফ্রি Finnhub কী শুধু ব্যক্তিগত ব্যবহারের জন্য।",
+  lv_conn: "সংযোগ হচ্ছে…", lv_retry: "সংযোগ হয়নি — আরেকবার চেষ্টা করছি…", lv_wait: "লাইভ: সংযুক্ত, লেনদেনের অপেক্ষায় (আমেরিকার বাজার বন্ধ থাকলে লেনদেন হয় না)", lv_on: "লাইভ: শেষ লেনদেন আপনার সময় {t}-এ", lv_pill: "লাইভ · শেষ লেনদেন {t}",
+  lv_err: "লাইভ দাম বন্ধ: কী-টা গ্রহণ করা হয়নি বা সংযোগ ব্যর্থ হয়েছে ({m})। কী-টা আবার দেখে Start চাপুন।",
+  tape_note: "টিকার টেপ TradingView-এর: নিজে থেকেই চলে, তবে সেখানে শেয়ারের দাম প্রায় ১৫ মিনিট দেরিতে আসতে পারে।",
+  tv_open: "TradingView-তে খুলুন",
   live_pill: "{t} পর্যন্ত দাম", live_note: "এটা সরাসরি লাইভ নয়: আমেরিকার বাজার খোলা থাকলে সপ্তাহের দিনগুলোতে প্রায় প্রতি ৩০ মিনিটে আপডেট হয়।",
   live_candle: "আজকের ক্যান্ডেল এখনো তৈরি হচ্ছে",
   breadth_t: "আজ কতগুলো শেয়ারের দাম বাড়ছে", breadth_d: "{u}% বাড়ছে · {d}% কমছে · {a}% আছে ৫০ দিনের গড়ের উপরে",
