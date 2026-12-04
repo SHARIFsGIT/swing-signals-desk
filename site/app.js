@@ -9,6 +9,7 @@ let LANG = store.get('desk.lang','en'); if(!I18N[LANG]) LANG='en';
 const t = (k,p={}) => (I18N[LANG][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g,(m,n)=>p[n]??'');
 const HOL=['2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'];
 const EARLY=['2026-12-24','2027-11-26'];
+const LIVEPX=new Map(),PREV=new Map();
 let IDX=null, TOP=null, ROWS=new Map(), cur=null, CH={a:{},b:{}}, chart=null, rsiChart=null, S={}, plines=[];
 
 // ---------- market clock ----------
@@ -19,8 +20,9 @@ function nyAt(ds,hh,mm){for(const off of [4,5]){const d=new Date(`${ds}T${String
 function clock(){const now=new Date(),p=ny(now),d=`${p.year}-${p.month}-${p.day}`,m=(+p.hour%24)*60+ +p.minute;
   const tr=!['Sat','Sun'].includes(p.weekday)&&!HOL.includes(d),cl=EARLY.includes(d)?780:960;
   const loc=x=>x.toLocaleString(LANG==='bn'?'bn-BD':'en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false});
-  if(tr&&m>=570&&m<cl){$('#mkt').textContent='● '+t('mkt_open',{t:loc(nyAt(d,Math.floor(cl/60),cl%60))});return}
-  const nd=(tr&&m<570)?d:addSessions(d,1);$('#mkt').textContent='○ '+t('mkt_closed',{t:loc(nyAt(nd,9,30))})}
+  const cd=ms=>{const s2=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s2/3600),mi=Math.floor(s2%3600/60),se=s2%60;return (h?h+':':'')+String(mi).padStart(2,'0')+':'+String(se).padStart(2,'0')};
+  if(tr&&m>=570&&m<cl){const end=nyAt(d,Math.floor(cl/60),cl%60);$('#mkt').textContent='● '+t('mkt_open',{t:loc(end)})+' · '+t('cd_close',{c:cd(end-now)});return}
+  const nd=(tr&&m<570)?d:addSessions(d,1),st=nyAt(nd,9,30);$('#mkt').textContent='○ '+t('mkt_closed',{t:loc(st)})+' · '+t('cd_open',{c:cd(st-now)})}
 
 // ---------- money ----------
 function money(plan){
@@ -48,7 +50,7 @@ function search(q){q=q.trim();if(!q||!IDX)return[];const U=q.toUpperCase(),L=q.t
   const exact=a.filter(r=>r[0]===U);return [...exact,...a.filter(r=>r[0]!==U),...b].slice(0,8)}
 function showResults(){const box=$('#results'),q=$('#q').value;hits=search(q);sel=hits.length?0:-1;
   if(!q.trim()){box.hidden=true;$('#q').setAttribute('aria-expanded','false');return}
-  box.innerHTML=hits.length?hits.map((r,i)=>`<li role="option" id="opt${i}" data-s="${esc(r[0])}" aria-selected="${i===sel}"><span class="dot ${esc(r[4])}"></span><span class="s">${esc(r[0])}</span><span class="n">${esc(r[1])}</span><span class="p num">${usd(r[2])}</span></li>`).join(''):`<li aria-disabled="true">${esc(t('search_none',{q}))}</li>`;
+  box.innerHTML=hits.length?hits.map((r,i)=>`<li role="option" id="opt${i}" data-s="${esc(r[0])}" aria-selected="${i===sel}"><span class="dot ${esc(r[4])}"></span><span class="s">${esc(r[0])}</span><span class="n">${esc(r[1])}</span><span class="p num">${usd(LIVEPX.get(r[0])??r[2])}</span></li>`).join(''):`<li aria-disabled="true">${esc(t('search_none',{q}))}</li>`;
   box.hidden=false;$('#q').setAttribute('aria-expanded','true')}
 $('#q').addEventListener('input',showResults);
 $('#q').addEventListener('keydown',e=>{const box=$('#results');if(box.hidden)return;
@@ -60,14 +62,14 @@ function choose(sym){$('#results').hidden=true;$('#q').value='';open(sym,true)}
 
 // ---------- data loading ----------
 async function getChunk(kind,key){if(CH[kind][key])return CH[kind][key];const r=await fetch(`data/${kind}/${key}.json`);if(!r.ok)throw new Error(r.status);return CH[kind][key]=await r.json()}
-async function open(sym,scroll){const row=ROWS.get(sym);if(!row)return;store.set('desk.sym',sym);
+async function open(sym,scroll){const row=ROWS.get(sym);if(!row)return;store.set('desk.sym',sym);setTimeout(reapplyLive,50);
   try{if(row[5]){const m=await getChunk('a',row[7]);if(m[sym]){renderFull(m[sym]);}}else{let m={};try{m=await getChunk('b',row[7])}catch(e){}renderQuick(row,IDX.extra[sym],m[sym])}}
   catch(e){$('#s-light').textContent='Could not load this stock ('+e.message+').'}
   if(scroll)$('#stock').scrollIntoView({behavior:'smooth'})}
 
 // ---------- top 3 ----------
 function scoreChips(s){const c=(TOP.scorecard||[]).find(z=>z.s===s);if(!c||c.chg==null)return'';
-  return `<div class="score"><span>${esc(t('sc_today'))}: <b class="num ${c.chg>=0?'g':'r'}">${sgn(c.chg)}%</b></span>${c.from_open!=null?`<span>${esc(t('sc_open'))}: <b class="num ${c.from_open>=0?'g':'r'}">${sgn(c.from_open)}%</b></span>`:''}${c.hit_stop?`<span class="r">${esc(t('sc_stop'))}</span>`:''}</div>`}
+  return `<div class="score"><span>${esc(t('sc_today'))}: <b class="num ${c.chg>=0?'g':'r'}" data-lc="${esc(s)}" data-prev="${c.prev}">${sgn(c.chg)}%</b></span>${c.from_open!=null?`<span>${esc(t('sc_open'))}: <b class="num ${c.from_open>=0?'g':'r'}" data-lc="${esc(s)}" data-prev="${c.open}">${sgn(c.from_open)}%</b></span>`:''}${c.hit_stop?`<span class="r">${esc(t('sc_stop'))}</span>`:''}</div>`}
 const loc=d=>d.toLocaleString(LANG==='bn'?'bn-BD':'en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
 function renderTop(){
   $('#top-sub').textContent=t('top_sub',{n:TOP.candidates});
@@ -178,11 +180,11 @@ $('#wlist').addEventListener('click',e=>{const b=e.target.closest('[data-open]')
 
 // ---------- star ----------
 function renderStar(){const b=$('#star');if(!cur||!cur.s){b.hidden=true;return}b.hidden=false;const on=stars().includes(cur.s);b.textContent=t(on?'star_on':'star_add');b.setAttribute('aria-pressed',on)}
-$('#star').addEventListener('click',()=>{if(!cur||!cur.s)return;let a=stars();a=a.includes(cur.s)?a.filter(x=>x!==cur.s):[cur.s,...a];store.set('desk.stars',JSON.stringify(a.slice(0,40)));renderStar();renderWatch();liveSync()});
+$('#star').addEventListener('click',()=>{if(!cur||!cur.s)return;let a=stars();a=a.includes(cur.s)?a.filter(x=>x!==cur.s):[cur.s,...a];store.set('desk.stars',JSON.stringify(a.slice(0,40)));renderStar();renderWatch();liveSync();reapplyLive()});
 // ---------- hero tiles ----------
 function renderTiles(){const MN={SPY:'S&P 500',QQQ:'Nasdaq 100'},b=TOP.breadth;
   const idx=TOP.mood.filter(Boolean).map(m=>`<button type="button" class="tile" data-open="${esc(m.s)}" style="all:unset;box-sizing:border-box;cursor:pointer;background:#151b19;border:1px solid #26302c;border-radius:16px;padding:14px 16px;display:grid;gap:2px"><span class="k">${esc(MN[m.s]||m.s)} (${esc(m.s)})</span><span class="v num" data-lp="${esc(m.s)}" data-v="${m.close}">${usd(m.close)}</span><span class="c ${m.chg>=0?'up':'dn'}"><span class="num" data-lc="${esc(m.s)}" data-prev="${prevOf(m.close,m.chg)??''}" data-cls="updn">${sgn(m.chg)}%</span> ${esc(t('sc_today'))} · ${esc(t(m.st_dir===1?'mood_up':'mood_down'))}</span></button>`).join('');
-  const br=b?`<div class="tile"><span class="k">${esc(t('breadth_t'))}</span><span class="v num ${b.up>=50?'up':'dn'}">${fmt(b.up,0)}%</span><div class="bbar"><span style="width:${b.up}%;background:#4fd18b"></span><span style="width:${Math.max(0,100-b.up-b.down)}%;background:#9aa39f"></span><span style="width:${b.down}%;background:#ff7a6e"></span></div><span class="k">${esc(t('breadth_d',{u:fmt(b.up,0),d:fmt(b.down,0),a:fmt(b.above50,0)}))}</span></div>`:'';
+  const br=b?`<div class="tile"><span class="k">${esc(t('breadth_t'))}</span><span class="v num ${b.up>=50?'up':'dn'}">${fmt(b.up,0)}%</span><div class="bbar"><span style="width:${b.up}%;background:#4fd18b"></span><span style="width:${Math.max(0,100-b.up-b.down)}%;background:#9aa39f"></span><span style="width:${b.down}%;background:#ff7a6e"></span></div><span class="k">${esc(t('breadth_d',{u:fmt(b.up,0),d:fmt(b.down,0),a:fmt(b.above50,0)}))}</span><span class="k" id="big60" style="color:#eef1ef"></span></div>`:'';
   $('#tiles').innerHTML=idx+br}
 $('#tiles').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(b.dataset.open,true)});
 // ---------- heatmap (squarified treemap) ----------
@@ -198,11 +200,11 @@ function squarify(items,x,y,w,h,out){
 function heatColor(c){const a=Math.min(1,Math.abs(c)/3);return c>=0?`rgb(${Math.round(40-20*a)},${Math.round(70+90*a)},${Math.round(55+30*a)})`:`rgb(${Math.round(80+130*a)},${Math.round(55-15*a)},${Math.round(55-10*a)})`}
 function drawHeat(){const el=$('#tmap');if(!TOP||!TOP.heat)return;const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
   const items=TOP.heat.map(r=>({s:r[0],v:Math.sqrt(r[1]),c:r[2]}));const out=[];squarify(items,0,0,W,H,out);
-  el.innerHTML=out.map(b=>{const small=b.w<46||b.h<30;return `<button type="button" data-open="${esc(b.s)}" title="${esc(b.s)} ${sgn(b.c)}%" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:${heatColor(b.c)}">${small?'':`<b>${esc(b.s)}</b><span class="num">${sgn(b.c)}%</span>`}</button>`}).join('')}
+  el.innerHTML=out.map(b=>{const small=b.w<46||b.h<30,lp=LIVEPX.get(b.s),pv=PREV.get(b.s),c=lp&&pv?(lp/pv-1)*100:b.c;return `<button type="button" data-open="${esc(b.s)}" data-heat="${esc(b.s)}" title="${esc(b.s)} ${sgn(c)}%" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:${heatColor(c)}">${small?'':`<b>${esc(b.s)}</b><span class="num">${sgn(c)}%</span>`}</button>`}).join('')}
 const heatRO=new ResizeObserver(()=>drawHeat());heatRO.observe($('#tmap'));
 $('#tmap').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(b.dataset.open,true)});
 // ---------- movers ----------
-function renderMovers(){const m=TOP.movers;if(!m)return;const li=r=>`<li><button type="button" data-open="${esc(r[0])}"><span class="s">${esc(r[0])}</span><span class="n">${esc(r[1])}</span><span class="num">${usd(r[2])}</span><span class="c num ${r[3]>=0?'g':'r'}">${sgn(r[3])}%</span></button></li>`;
+function renderMovers(){const m=TOP.movers;if(!m)return;const li=r=>`<li><button type="button" data-open="${esc(r[0])}"><span class="s">${esc(r[0])}</span><span class="n">${esc(r[1])}</span><span class="num" data-lp="${esc(r[0])}" data-v="${r[2]}">${usd(r[2])}</span><span class="c num ${r[3]>=0?'g':'r'}" data-lc="${esc(r[0])}" data-prev="${prevOf(r[2],r[3])??''}">${sgn(r[3])}%</span></button></li>`;
   $('#gain').innerHTML=m.up.map(li).join('');$('#lose').innerHTML=m.down.map(li).join('')}
 document.querySelector('.movers').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b&&ROWS.has(b.dataset.open))open(b.dataset.open,true)});
 
@@ -210,7 +212,9 @@ document.querySelector('.movers').addEventListener('click',e=>{const b=e.target.
 // ---------- live prices every second (Finnhub WebSocket, key kept in this browser) ----------
 const LIVE={ws:null,key:'',subs:new Set(),pending:new Map(),last:0,status:'off',fails:0,err:''};
 function nyToday(){const p=ny(new Date());return `${p.year}-${p.month}-${p.day}`}
-function liveSymbols(){if(!TOP)return new Set();const a=['SPY','QQQ',...(cur&&cur.s?[cur.s]:[]),...TOP.top3,...myList()];return new Set(a.slice(0,50))}
+function allLive(){if(!TOP)return[];return [...new Set([...(cur&&cur.s?[cur.s]:[]),'SPY','QQQ',...TOP.top3,...myList(),...TOP.heat.map(r=>r[0]),...(TOP.movers?[...TOP.movers.up,...TOP.movers.down].map(r=>r[0]):[])])]}
+function liveSymbols(){return new Set(allLive().slice(0,50))}
+function pollPool(){return allLive().slice(50)}
 function liveStart(){const key=store.get('desk.fh','');if(!key){liveStop();return}if(LIVE.ws&&LIVE.key===key)return;liveStop(true);LIVE.key=key;LIVE.status='connecting';renderLive();
   let ws;try{ws=new WebSocket('wss://ws.finnhub.io?token='+encodeURIComponent(key))}catch(e){LIVE.status='error';LIVE.err=String(e.message||e);renderLive();return}
   LIVE.ws=ws;
@@ -226,14 +230,23 @@ function liveSync(){if(!LIVE.ws||LIVE.ws.readyState!==1)return;const want=liveSy
   for(const s of want)if(!LIVE.subs.has(s)){LIVE.ws.send(JSON.stringify({type:'subscribe',symbol:s}));LIVE.subs.add(s)}
   for(const s of [...LIVE.subs])if(!want.has(s)){LIVE.ws.send(JSON.stringify({type:'unsubscribe',symbol:s}));LIVE.subs.delete(s)}}
 function flash(el,up){el.classList.remove('flash-up','flash-down');void el.offsetWidth;el.classList.add(up?'flash-up':'flash-down')}
-function applyTrade(s,p){const q=CSS.escape(s);
-  document.querySelectorAll(`[data-lp="${q}"]`).forEach(el=>{const old=parseFloat(el.dataset.v);if(old===p)return;el.textContent=usd(p);el.dataset.v=p;flash(el,!(p<old))});
+function applyTrade(s,p,quiet){LIVEPX.set(s,p);const q=CSS.escape(s);
+  document.querySelectorAll(`[data-lp="${q}"]`).forEach(el=>{const old=parseFloat(el.dataset.v);if(old===p)return;el.textContent=usd(p);el.dataset.v=p;if(!quiet)flash(el,!(p<old))});
+  const pv=PREV.get(s);if(pv)document.querySelectorAll(`[data-heat="${q}"]`).forEach(el=>{const c=(p/pv-1)*100,sp=el.querySelector('span');el.style.background=heatColor(c);el.title=`${s} ${sgn(c)}%`;if(sp&&sp.textContent!==sgn(c)+'%'){sp.textContent=sgn(c)+'%';if(!quiet)flash(el,c>=0)}});
+  if(cur&&cur.s===s){const pv2=parseFloat(($('#s-chg')||{}).dataset?.prev)||PREV.get(s);document.title=`${s} ${usd(p)}${pv2?' '+sgn((p/pv2-1)*100)+'%':''} · Swing Signals Desk`}
   document.querySelectorAll(`[data-lc="${q}"]`).forEach(el=>{const prev=parseFloat(el.dataset.prev);if(!prev)return;const c=(p/prev-1)*100;el.textContent=sgn(c)+'%'+(el.dataset.suffix||'');
     if(el.dataset.cls==='updn'){const box=el.parentElement;box.classList.toggle('up',c>=0);box.classList.toggle('dn',c<0)}else{el.classList.toggle('g',c>=0);el.classList.toggle('r',c<0)}});
   if(cur&&cur.s===s&&cur.bars&&S.c){const b=cur.bars,d=nyToday();let last=b[b.length-1];
     if(last[0]!==d){if(last[0]>d)return;last=[d,p,p,p,p,0];b.push(last)}else{last[2]=Math.max(last[2],p);last[3]=Math.min(last[3],p);last[4]=p}
     try{S.c.update({time:last[0],open:last[1],high:last[2],low:last[3],close:last[4]})}catch(e){}}}
-setInterval(()=>{if(!LIVE.pending.size)return;for(const [s,p] of LIVE.pending)applyTrade(s,p);LIVE.pending.clear();renderLive()},1000);
+setInterval(()=>{if(!LIVE.pending.size)return;for(const [s,p] of LIVE.pending)applyTrade(s,p);LIVE.pending.clear();renderLive();big60()},1000);
+// stocks beyond the 50 streamed ones: one quote request every 1.2 s (under the free 60 a minute)
+let pollI=0;setInterval(async()=>{if(LIVE.status!=='on'||document.hidden)return;const pool=pollPool();if(!pool.length)return;const s=pool[pollI++%pool.length];
+  try{const r=await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(LIVE.key)}`);if(!r.ok)return;const q=await r.json();
+    if(q&&q.c){if(q.pc&&!PREV.has(s))PREV.set(s,q.pc);LIVE.pending.set(s,q.c)}}catch(e){}},1200);
+function big60(){const el=$('#big60');if(!el||!TOP||!TOP.heat)return;let up=0,dn=0,live=0;for(const r of TOP.heat){const p=LIVEPX.get(r[0]),pv=PREV.get(r[0]);const c=p&&pv?(live++,(p/pv-1)*100):r[2];if(c>0)up++;else if(c<0)dn++}
+  el.textContent=live?t('big60',{u:up,d:dn}):''}
+function reapplyLive(){for(const [s,p] of LIVEPX)applyTrade(s,p,true);big60()}
 function renderLive(){const btn=$('#livebtn');if(!btn)return;const on=LIVE.status==='on';btn.textContent=t(on?'lv_btn_on':'lv_btn');btn.setAttribute('aria-pressed',on||LIVE.status==='connecting'||LIVE.status==='retry');
   const st=$('#livestate');if(st)st.textContent=LIVE.status==='off'?'':LIVE.status==='error'?t('lv_err',{m:LIVE.err||'—'}):LIVE.status==='on'?(LIVE.last?t('lv_on',{t:new Date(LIVE.last).toLocaleTimeString(LANG==='bn'?'bn-BD':'en-GB',{hour12:false})}):t('lv_wait')):LIVE.status==='retry'?t('lv_retry'):t('lv_conn');
   if(on){$('#livedot').className='';$('#stamp').textContent=LIVE.last?t('lv_pill',{t:new Date(LIVE.last).toLocaleTimeString(LANG==='bn'?'bn-BD':'en-GB',{hour12:false})}):t('lv_wait')}}
@@ -253,15 +266,15 @@ function renderTape(){const box=$('#tape');if(!box||!TOP)return;box.innerHTML=''
   w.appendChild(sc);box.appendChild(w)}
 
 // ---------- language and boot ----------
-function renderAll(){i18nStatic();if(!TOP)return;renderTop();renderWatch();renderTiles();renderMovers();renderStar();renderLive();if(cur&&cur.s)tvLink(cur.s);if(cur&&cur.s){const r=ROWS.get(cur.s);if(r)open(cur.s,false)}}
+function renderAll(){i18nStatic();if(!TOP)return;renderTop();renderWatch();renderTiles();renderMovers();renderStar();renderLive();drawHeat();reapplyLive();if(cur&&cur.s)tvLink(cur.s);if(cur&&cur.s){const r=ROWS.get(cur.s);if(r)open(cur.s,false)}}
 document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;store.set('desk.lang',LANG);renderAll()}));
 $('#more').addEventListener('change',()=>{if(cur&&cur.bars)drawFull(cur)});
 new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
-setInterval(clock,30000);
+setInterval(clock,1000);
 i18nStatic();$('#stamp').textContent=t('loading');
 Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/top.json').then(r=>r.json())]).then(([idx,top])=>{
-  IDX=idx;TOP=top;idx.rows.forEach(r=>ROWS.set(r[0],r));makeCharts();i18nStatic();renderTop();renderWatch();renderTiles();renderMovers();drawHeat();renderTape();liveStart();renderLive();
+  IDX=idx;TOP=top;idx.rows.forEach(r=>{ROWS.set(r[0],r);const pv=r[2]&&r[3]!=null?r[2]/(1+r[3]/100):null;if(pv)PREV.set(r[0],pv)});(top.heat||[]).forEach(r=>{if(r[3]&&r[2]!=null)PREV.set(r[0],r[3]/(1+r[2]/100))});(top.mood||[]).filter(Boolean).forEach(m=>{if(m.close&&m.chg!=null)PREV.set(m.s,m.close/(1+m.chg/100))});(top.top3_detail?Object.values(top.top3_detail):[]).forEach(x=>{if(x.live)PREV.set(x.s,x.close)});makeCharts();i18nStatic();renderTop();renderWatch();renderTiles();renderMovers();drawHeat();renderTape();liveStart();renderLive();
   const saved=store.get('desk.sym','');open(ROWS.has(saved)?saved:top.top3[0],false);
 }).catch(e=>{$('#stamp').textContent='Could not load data ('+e.message+'). Try again in a few minutes.'});
 }
