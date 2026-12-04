@@ -1,0 +1,117 @@
+name: Update prices and deploy
+
+# Runs every 30 minutes on weekdays from 13:00 to 21:30 UTC
+# (before the US open until after the close), on every push to main,
+# and whenever you press "Run workflow" on the Actions tab.
+on:
+  schedule:
+    - cron: "*/30 13-21 * * 1-5"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tools for reading Congress PDF filings
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+
+      - name: Get the day-trader skills (news and Congress trackers)
+        run: git clone --depth 1 https://github.com/Jakeschincariol/day-trader-skill.git skills
+
+      - name: Today's date in New York
+        id: day
+        run: echo "date=$(TZ=America/New_York date +%F)" >> "$GITHUB_OUTPUT"
+
+      # The morning top 3 and the Congress filings are kept for the whole day
+      - name: Restore today's saved files
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            mkt/top3_morning.json
+            work/ptr_rows.jsonl
+          key: day-${{ steps.day.outputs.date }}-${{ github.run_id }}
+          restore-keys: day-${{ steps.day.outputs.date }}-
+
+      - name: Download prices for every US stock
+        continue-on-error: true
+        run: |
+          mkdir -p mkt work
+          python scripts/fetch_market.py mkt screener
+          python scripts/fetch_market.py mkt bars 400
+          python scripts/fetch_market.py mkt spark 400
+
+      - name: News for the watchlist
+        continue-on-error: true
+        run: |
+          python skills/trader-news/news.py --tickers NVDA TSLA ORCL CBRS ANT AAPL MSFT AMZN META GOOGL AMD \
+            --hours 72 --no-sec --all --json > work/news.json
+
+      - name: Congress trades (once a day)
+        continue-on-error: true
+        run: |
+          if [ -s work/ptr_rows.jsonl ]; then echo "already have today's filings"; exit 0; fi
+          python skills/trader-pelosi/ptr.py index --since "$(date -d '-60 days' +%F)" --json --limit 40 > work/ptr.json
+          mkdir -p work/ptrpdf
+          python -c "import json;[print(x['doc_id']+','+x['filed']) for x in json.load(open('work/ptr.json'))[:40]]" | while IFS=, read id filed; do
+            timeout 40 python skills/trader-pelosi/ptr.py fetch "$id" --filed "$filed" --pdf-dir work/ptrpdf --json >> work/ptr_rows.jsonl || true
+            echo >> work/ptr_rows.jsonl
+          done
+
+      # If Yahoo is unreachable, the build fails and the last committed data is published instead
+      - name: Build the site data
+        continue-on-error: true
+        run: |
+          rm -rf /tmp/data && mkdir -p /tmp/data
+          python scripts/build_site.py mkt work /tmp/data
+          rm -rf site/data && mv /tmp/data site/data
+
+      - name: News for today's top 3, then rebuild
+        continue-on-error: true
+        run: |
+          TOP=$(python -c "import json;print(' '.join(json.load(open('site/data/top.json'))['top3']))")
+          python skills/trader-news/news.py --tickers NVDA TSLA ORCL CBRS ANT AAPL MSFT AMZN META GOOGL AMD $TOP \
+            --hours 72 --no-sec --all --json > work/news2.json && mv work/news2.json work/news.json
+          rm -rf /tmp/data && mkdir -p /tmp/data
+          python scripts/build_site.py mkt work /tmp/data
+          rm -rf site/data && mv /tmp/data site/data
+
+      - name: Save today's files for the next runs
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            mkt/top3_morning.json
+            work/ptr_rows.jsonl
+          key: day-${{ steps.day.outputs.date }}-${{ github.run_id }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
