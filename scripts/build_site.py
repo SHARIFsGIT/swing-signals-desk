@@ -353,6 +353,18 @@ top = {"generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M
        "movers": movers, "breadth": breadth, "heat": heat, "top3": top3, "backtest": bt, "mood": [mood("SPY"), mood("QQQ")],
        "top3_detail": {s: {k: A[s][k] for k in ("s", "name", "close", "chg", "pre", "pre_px", "why", "plan", "light", "rating_key", "earnings", "earn_days", "atr_pct", "tm", "rsi", "last", "now", "chg_today", "live")} for s in top3},
        "watch": WATCH, "universe": len(Q), "detailed": len(A), "candidates": len(cands), "news_checked": news_checked}
+intra = {}
+for f in (os.listdir(f"{MKT}/intraday") if os.path.isdir(f"{MKT}/intraday") else []):
+    try:
+        res = json.load(open(f"{MKT}/intraday/{f}"))
+        q_ = res["indicators"]["quote"][0]
+        rows_ = [[t, r2(q_["open"][k]), r2(q_["high"][k]), r2(q_["low"][k]), r2(q_["close"][k])] for k, t in enumerate(res.get("timestamp") or [])
+                 if None not in (q_["open"][k], q_["high"][k], q_["low"][k], q_["close"][k])]
+        if rows_ and dt.datetime.fromtimestamp(rows_[-1][0], ZoneInfo("America/New_York")).date() == today:
+            intra[f[:-5]] = rows_
+    except Exception:
+        pass
+top["intraday"] = intra
 json.dump(top, open(f"{OUT}/top.json", "w"), separators=(",", ":"))
 
 # ---------- write details by first letter ----------
@@ -393,7 +405,9 @@ rows = []
 for s, q in Q.items():
     if s in A:
         x = A[s]
-        rows.append([s, (x["name"] or "")[:48], x["now"], x["chg_today"] if x["live"] else x["chg"], x["light"], 1, q.get("marketCap") or 0, chunk_key(s), TVX.get(q.get("exchange"), "")])
+        lb_ = x["bars"][-1] if x["live"] else None
+        rows.append([s, (x["name"] or "")[:48], x["now"], x["chg_today"] if x["live"] else x["chg"], x["light"], 1, q.get("marketCap") or 0, chunk_key(s), TVX.get(q.get("exchange"), ""),
+                     lb_[1] if lb_ else None, lb_[2] if lb_ else None, lb_[3] if lb_ else None])
     else:
         rows.append([s, (q.get("longName") or q.get("shortName") or s)[:48], r2(q.get("regularMarketPrice")), r2(q.get("regularMarketChangePercent")),
                      light_b(q), 0, q.get("marketCap") or 0, chunk_key(s), TVX.get(q.get("exchange"), "")])
@@ -404,6 +418,6 @@ def next_earn(q):
 extra = {s: [r2(q.get("fiftyDayAverage")), r2(q.get("twoHundredDayAverage")), r2(q.get("fiftyTwoWeekLow")), r2(q.get("fiftyTwoWeekHigh")),
              next_earn(q), (analyst(q) or {}).get("word"), q.get("fullExchangeName")] for s, q in Q.items() if s not in A}
 rows.sort(key=lambda r: -(r[6] or 0))
-json.dump({"cols": ["s", "name", "price", "chg", "light", "detailed", "mcap", "chunk", "tvx"], "rows": rows, "extra": extra},
+json.dump({"cols": ["s", "name", "price", "chg", "light", "detailed", "mcap", "chunk", "tvx", "open", "high", "low"], "rows": rows, "extra": extra},
           open(f"{OUT}/index.json", "w"), separators=(",", ":"))
 print("index", len(rows), "tier B with closes", sum(len(m) for m in byb.values()))

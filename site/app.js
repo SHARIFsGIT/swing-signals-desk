@@ -100,7 +100,8 @@ function isDark(){const th=document.documentElement.dataset.theme;return th?th==
 function pal(){const d=isDark();return{bg:d?'#0b0c0c':'#ffffff',ink:d?'#c9d0cc':'#3a403d',grid:d?'#1d2120':'#eef1ef',up:d?'#4fd18b':'#0f8a4b',down:d?'#ff7a6e':'#c2352b'}}
 function makeCharts(){if(!window.LightweightCharts){$('#chart').textContent='Chart library did not load. Please reload.';return}
   const L=LightweightCharts,c=pal();
-  const base={layout:{background:{color:c.bg},textColor:c.ink,fontFamily:'Inter'},grid:{vertLines:{color:c.grid},horzLines:{color:c.grid}},rightPriceScale:{borderColor:c.grid,minimumWidth:64},timeScale:{borderColor:c.grid},crosshair:{mode:L.CrosshairMode.Normal},autoSize:true};
+  const lt=t2=>typeof t2==='number'?new Date(t2*1000).toLocaleTimeString(LANG==='bn'?'bn-BD':'en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}):null;
+  const base={layout:{background:{color:c.bg},textColor:c.ink,fontFamily:'Inter'},grid:{vertLines:{color:c.grid},horzLines:{color:c.grid}},rightPriceScale:{borderColor:c.grid,minimumWidth:64},timeScale:{borderColor:c.grid,tickMarkFormatter:(t2)=>lt(t2)},localization:{timeFormatter:t2=>lt(t2)??(typeof t2==='string'?t2:`${t2.year}-${String(t2.month).padStart(2,'0')}-${String(t2.day).padStart(2,'0')}`)},crosshair:{mode:L.CrosshairMode.Normal},autoSize:true};
   chart=L.createChart($('#chart'),base);
   S.c=chart.addCandlestickSeries({upColor:c.up,downColor:c.down,borderVisible:false,wickUpColor:c.up,wickDownColor:c.down});
   S.line=chart.addAreaSeries({lineColor:c.ink,topColor:c.ink+'33',bottomColor:c.ink+'00',lineWidth:2,priceLineVisible:false});
@@ -130,7 +131,7 @@ function drawQuick(cl,nowPx){if(!chart)return;clearChart();if(!cl)return;let y=+
   if(nowPx&&TOP.today&&pts.length&&pts[pts.length-1].time<TOP.today)pts.push({time:TOP.today,value:nowPx});
   S.c.applyOptions({autoscaleInfoProvider:o=>o()});S.line.setData(pts);$('#rsichart').hidden=true;chart.timeScale().fitContent()}
 function retheme(){if(!chart)return;const c=pal(),o={layout:{background:{color:c.bg},textColor:c.ink},grid:{vertLines:{color:c.grid},horzLines:{color:c.grid}}};chart.applyOptions(o);rsiChart.applyOptions(o);
-  S.c.applyOptions({upColor:c.up,downColor:c.down,wickUpColor:c.up,wickDownColor:c.down});S.line.applyOptions({lineColor:c.ink,topColor:c.ink+'33',bottomColor:c.ink+'00'});if(cur)cur.bars?drawFull(cur):null}
+  S.c.applyOptions({upColor:c.up,downColor:c.down,wickUpColor:c.up,wickDownColor:c.down});S.line.applyOptions({lineColor:c.ink,topColor:c.ink+'33',bottomColor:c.ink+'00'});if(cur)drawCurrent()}
 
 // ---------- the stock view ----------
 const prevOf=(p,c)=>p&&c!=null?p/(1+c/100):null;
@@ -138,7 +139,7 @@ function head(sym,name,px,chg,sub,prev){setTimeout(renderStar,0);setTimeout(live
 function lightBox(l,title,desc){const el=$('#s-light');el.className='light '+l;el.innerHTML=`<span class="dot big ${l}"></span><div><h3>${esc(title)}</h3><p>${esc(desc)}</p></div>`}
 function renderFull(x){cur=x;head(x.s,x.name,x.now??x.close,x.live?x.chg_today:x.chg,`${x.ex}${x.live?' · '+t('live_candle'):''}`,x.live?x.close:null);
   lightBox(x.light,t('l_'+x.light),t('l_'+x.light+'_d'));$('#s-cap').textContent=t('chart_cap');$('#more').disabled=false;
-  renderSide(x);renderExpert(x);drawFull(x)}
+  renderSide(x);renderExpert(x);drawCurrent()}
 function renderSide(x){const p=x.plan,mo=money(p);
   const chk=x.checks.map(k=>{let txt=t(k[0],k[2]);if(k[0]==='k_no_earn'&&!k[1])txt=t('k_earn_on',{d:x.earnings});return`<li><span class="${k[1]?'ok':'no'}">${k[1]?'✓':'✗'}</span><span>${esc(txt)}</span></li>`}).join('');
   const own=x.hold==='keep'?t('o_keep',{p:usd(p.supertrend||p.stop)}):x.hold==='trim'?t('o_trim'):t('o_sell',{d:x.last_flip?x.last_flip[0]:'—'});
@@ -150,7 +151,7 @@ function renderSide(x){const p=x.plan,mo=money(p);
 function renderQuick(row,ex,cl){cur={s:row[0]};const [f50,t200,lo,hi,earn,aw,exch]=ex||[];head(row[0],row[1],row[2],row[3],exch||'');
   lightBox(row[4],t('l_'+row[4]),t('lb_'+row[4]+'_d')+' '+t('lb_note',{n:TOP.detailed}));$('#s-cap').textContent=t('chart_cap_b');$('#more').checked=false;$('#more').disabled=true;
   $('#s-side').innerHTML=`<div class="box"><ul class="facts" style="color:var(--ink)"><li>SMA 50: <b class="num">${usd(f50)}</b></li><li>SMA 200: <b class="num">${usd(t200)}</b></li><li>${esc(t('range52',{lo:usd(lo),hi:usd(hi)}))}</li>${earn?`<li>${esc(t('earn_line',{d:earn}))}</li>`:''}${aw?`<li>${esc(t('analysts_line',{w:t('w_'+aw)}))}</li>`:''}</ul></div>`;
-  $('#expert').hidden=true;drawQuick(cl,row[2])}
+  $('#expert').hidden=true;cur.quick={cl,now:row[2]};drawCurrent()}
 function renderExpert(x){$('#expert').hidden=false;const p=x.plan,mo=money(p);
   const vb=x.votes.filter(v=>v[2]>0).length,vs=x.votes.filter(v=>v[2]<0).length,vn=x.votes.length-vb-vs;
   const rr=(p.target-p.entry)/p.risk,earnSoon=x.earn_days!=null&&x.earn_days>=0&&x.earn_days<=7;
@@ -174,8 +175,15 @@ function renderExpert(x){$('#expert').hidden=false;const p=x.plan,mo=money(p);
 // ---------- watchlist ----------
 function stars(){try{return JSON.parse(store.get('desk.stars','[]'))}catch(e){return[]}}
 function myList(){return [...new Set([...stars(),...TOP.watch])]}
-function renderWatch(){$('#wlist').innerHTML=myList().map(s=>{const r=ROWS.get(s);if(!r)return'';return`<li><button type="button" data-open="${esc(s)}"><span class="dot ${esc(r[4])}"></span><span class="s">${esc(s)} <span class="mute" style="font-weight:400">${esc(r[1].slice(0,22))}</span></span><span class="num" data-lp="${esc(s)}" data-v="${r[2]}">${usd(r[2])}</span><span class="l ${r[4]}">${esc(t('l_'+r[4]))} · <span class="num ${r[3]>=0?'g':'r'}" data-lc="${esc(s)}" data-prev="${prevOf(r[2],r[3])??''}">${sgn(r[3])}%</span></span></button></li>`}).join('')}
+function renderWatch(){$('#wlist').innerHTML=myList().map(s=>{const r=ROWS.get(s);if(!r)return'';const pv=prevOf(r[2],r[3])??'';const d=DAY.get(s);
+  return `<tr data-open="${esc(s)}" tabindex="0"><td><div class="sym"><span class="dot ${esc(r[4])}"></span><b>${esc(s)}</b><span class="mute">${esc(r[1])}</span></div></td>
+  <td class="n"><b data-lp="${esc(s)}" data-v="${r[2]}">${usd(r[2])}</b></td><td class="n hide-m ${r[3]>=0?'g':'r'}" data-lca="${esc(s)}" data-prev="${pv}">${pv?((r[2]-pv>0?'+':r[2]-pv<0?'−':'')+fmt(Math.abs(r[2]-pv))):'—'}</td>
+  <td class="n ${r[3]>=0?'g':'r'}" data-lc="${esc(s)}" data-prev="${pv}">${sgn(r[3])}%</td>
+  <td class="hide-m"><div class="rng" data-rng="${esc(s)}"><span>${d?usd(d.l):'—'}</span><div class="bar"><i style="left:50%"></i></div><span>${d?usd(d.h):'—'}</span></div></td>
+  <td><svg class="spark2" data-spark="${esc(s)}" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></td>
+  <td class="hide-m"><span class="sig ${esc(r[4])}">${esc(t('l_'+r[4]))}</span></td></tr>`}).join('');paintRows(true)}
 $('#wlist').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)open(b.dataset.open,true)});
+$('#wlist').addEventListener('keydown',e=>{const b=e.target.closest('[data-open]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(b.dataset.open,true)}});
 
 
 // ---------- star ----------
@@ -212,15 +220,15 @@ document.querySelector('.movers').addEventListener('click',e=>{const b=e.target.
 // ---------- live prices every second (Finnhub WebSocket, key kept in this browser) ----------
 const LIVE={ws:null,key:'',subs:new Set(),pending:new Map(),last:0,status:'off',fails:0,err:''};
 function nyToday(){const p=ny(new Date());return `${p.year}-${p.month}-${p.day}`}
-function allLive(){if(!TOP)return[];return [...new Set([...(cur&&cur.s?[cur.s]:[]),'SPY','QQQ',...TOP.top3,...myList(),...TOP.heat.map(r=>r[0]),...(TOP.movers?[...TOP.movers.up,...TOP.movers.down].map(r=>r[0]):[])])]}
+function allLive(){if(!TOP)return[];return [...new Set([...(cur&&cur.s?[cur.s]:[]),'SPY','QQQ',...VIS,...TOP.top3,...myList(),...TOP.heat.map(r=>r[0]),...(TOP.movers?[...TOP.movers.up,...TOP.movers.down].map(r=>r[0]):[])])]}
 function liveSymbols(){return new Set(allLive().slice(0,50))}
-function pollPool(){return allLive().slice(50)}
+function pollPool(){const rest=allLive().slice(50),vis=rest.filter(s=>VIS.includes(s));return vis.length?vis:rest}
 function liveStart(){const key=store.get('desk.fh','');if(!key){liveStop();return}if(LIVE.ws&&LIVE.key===key)return;liveStop(true);LIVE.key=key;LIVE.status='connecting';renderLive();
   let ws;try{ws=new WebSocket('wss://ws.finnhub.io?token='+encodeURIComponent(key))}catch(e){LIVE.status='error';LIVE.err=String(e.message||e);renderLive();return}
   LIVE.ws=ws;
   ws.onopen=()=>{LIVE.status='on';LIVE.fails=0;LIVE.subs.clear();liveSync();renderLive()};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
-    if(m.type==='trade'){for(const d of m.data||[]){if(typeof d.p==='number'){LIVE.pending.set(d.s,d.p);LIVE.last=Math.max(LIVE.last,d.t||Date.now())}}}
+    if(m.type==='trade'){for(const d of m.data||[]){if(typeof d.p==='number'){LIVE.pending.set(d.s,d.p);LIVE.last=Math.max(LIVE.last,d.t||Date.now());onTick(d.s,d.p,d.t||Date.now(),d.v||0)}}}
     else if(m.type==='error'){LIVE.status='error';LIVE.err=String(m.msg||'');renderLive()}};
   ws.onclose=()=>{if(LIVE.ws!==ws)return;LIVE.ws=null;LIVE.subs.clear();if(LIVE.status!=='on')LIVE.fails++;
     if(LIVE.fails>=2||LIVE.status==='error'){LIVE.status='error';if(!LIVE.err)LIVE.err='connection refused';renderLive();return}
@@ -236,24 +244,26 @@ function applyTrade(s,p,quiet){LIVEPX.set(s,p);const q=CSS.escape(s);
   if(cur&&cur.s===s){const pv2=parseFloat(($('#s-chg')||{}).dataset?.prev)||PREV.get(s);document.title=`${s} ${usd(p)}${pv2?' '+sgn((p/pv2-1)*100)+'%':''} · Swing Signals Desk`}
   document.querySelectorAll(`[data-lc="${q}"]`).forEach(el=>{const prev=parseFloat(el.dataset.prev);if(!prev)return;const c=(p/prev-1)*100;el.textContent=sgn(c)+'%'+(el.dataset.suffix||'');
     if(el.dataset.cls==='updn'){const box=el.parentElement;box.classList.toggle('up',c>=0);box.classList.toggle('dn',c<0)}else{el.classList.toggle('g',c>=0);el.classList.toggle('r',c<0)}});
+  document.querySelectorAll(`[data-lca="${q}"]`).forEach(el=>{const prev=parseFloat(el.dataset.prev);if(!prev)return;const c=p-prev;el.textContent=(c>0?'+':c<0?'−':'')+fmt(Math.abs(c));el.classList.toggle('g',c>=0);el.classList.toggle('r',c<0)});
+  if(cur&&cur.s===s&&MODE==='5m'&&S.c){const ar=INTRA.get(s);if(ar&&ar.length){const l2=ar[ar.length-1];try{S.c.update({time:l2[0],open:l2[1],high:l2[2],low:l2[3],close:l2[4]});$('#chartmsg')&&$('#chartmsg').remove()}catch(e){}}return}
   if(cur&&cur.s===s&&cur.bars&&S.c){const b=cur.bars,d=nyToday();let last=b[b.length-1];
     if(last[0]!==d){if(last[0]>d)return;last=[d,p,p,p,p,0];b.push(last)}else{last[2]=Math.max(last[2],p);last[3]=Math.min(last[3],p);last[4]=p}
     try{S.c.update({time:last[0],open:last[1],high:last[2],low:last[3],close:last[4]})}catch(e){}}}
-setInterval(()=>{if(!LIVE.pending.size)return;for(const [s,p] of LIVE.pending)applyTrade(s,p);LIVE.pending.clear();renderLive();big60()},1000);
+setInterval(()=>{renderTS();if(!LIVE.pending.size)return;for(const [s,p] of LIVE.pending)applyTrade(s,p);LIVE.pending.clear();renderLive();big60();paintRows()},1000);
 // stocks beyond the 50 streamed ones: one quote request every 1.2 s (under the free 60 a minute)
 let pollI=0;setInterval(async()=>{if(LIVE.status!=='on'||document.hidden)return;const pool=pollPool();if(!pool.length)return;const s=pool[pollI++%pool.length];
   try{const r=await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(LIVE.key)}`);if(!r.ok)return;const q=await r.json();
-    if(q&&q.c){if(q.pc&&!PREV.has(s))PREV.set(s,q.pc);LIVE.pending.set(s,q.c)}}catch(e){}},1200);
+    if(q&&q.c){if(q.pc&&!PREV.has(s))PREV.set(s,q.pc);if(q.h&&q.l){const dd=DAY.get(s)||{};DAY.set(s,{o:dd.o??q.o,h:Math.max(dd.h??q.h,q.h),l:Math.min(dd.l??q.l,q.l)})}LIVE.pending.set(s,q.c);onTick(s,q.c,(q.t||Date.now()/1000)*1000,0,true)}}catch(e){}},1200);
 function big60(){const el=$('#big60');if(!el||!TOP||!TOP.heat)return;let up=0,dn=0,live=0;for(const r of TOP.heat){const p=LIVEPX.get(r[0]),pv=PREV.get(r[0]);const c=p&&pv?(live++,(p/pv-1)*100):r[2];if(c>0)up++;else if(c<0)dn++}
   el.textContent=live?t('big60',{u:up,d:dn}):''}
 function reapplyLive(){for(const [s,p] of LIVEPX)applyTrade(s,p,true);big60()}
 function renderLive(){const btn=$('#livebtn');if(!btn)return;const on=LIVE.status==='on';btn.textContent=t(on?'lv_btn_on':'lv_btn');btn.setAttribute('aria-pressed',on||LIVE.status==='connecting'||LIVE.status==='retry');
   const st=$('#livestate');if(st)st.textContent=LIVE.status==='off'?'':LIVE.status==='error'?t('lv_err',{m:LIVE.err||'—'}):LIVE.status==='on'?(LIVE.last?t('lv_on',{t:new Date(LIVE.last).toLocaleTimeString(LANG==='bn'?'bn-BD':'en-GB',{hour12:false})}):t('lv_wait')):LIVE.status==='retry'?t('lv_retry'):t('lv_conn');
-  if(on){$('#livedot').className='';$('#stamp').textContent=LIVE.last?t('lv_pill',{t:new Date(LIVE.last).toLocaleTimeString(LANG==='bn'?'bn-BD':'en-GB',{hour12:false})}):t('lv_wait')}}
+  if(on){$('#livedot').className='';$('#stamp').textContent=(LIVE.last?t('lv_pill',{t:new Date(LIVE.last).toLocaleTimeString(LANG==='bn'?'bn-BD':'en-GB',{hour12:false})}):t('lv_wait'))+' · '+t('lv_stats',{n:LIVE.subs.size,m:tradesPerMin()})}}
 $('#livebtn').addEventListener('click',()=>{const p=$('#livepanel'),open=p.hidden;p.hidden=!open;$('#livebtn').setAttribute('aria-expanded',open);if(open){$('#fhkey').value=store.get('desk.fh','');$('#fhkey').focus()}});
 $('#liveform').addEventListener('submit',e=>{e.preventDefault();const k=$('#fhkey').value.trim();if(!k)return;store.set('desk.fh',k);LIVE.fails=0;LIVE.err='';LIVE.key='';liveStart()});
 $('#liveoff').addEventListener('click',()=>{store.set('desk.fh','');$('#fhkey').value='';liveStop();i18nStatic()});
-window.__deskLive={feed:(arr)=>{for(const d of arr)LIVE.pending.set(d.s,d.p);LIVE.last=Date.now()},state:()=>({status:LIVE.status,subs:[...liveSymbols()]})};
+window.__deskLive={feed:(arr)=>{for(const d of arr){LIVE.pending.set(d.s,d.p);onTick(d.s,d.p,d.t||Date.now(),d.v||0)}LIVE.last=Date.now()},fakeOn:()=>{LIVE.status='on';renderLive()},state:()=>({status:LIVE.status,subs:[...liveSymbols()]})};
 
 // ---------- TradingView: ticker tape (no key; may be delayed) and chart link ----------
 const tvx=s=>{const r=ROWS.get(s);const x={SPY:'AMEX',QQQ:'NASDAQ'}[s]||(r&&r[8])||'';return x?`${x}:${s.replace('.','_')}`:s};
@@ -265,16 +275,60 @@ function renderTape(){const box=$('#tape');if(!box||!TOP)return;box.innerHTML=''
   sc.textContent=JSON.stringify({symbols:syms,showSymbolLogo:true,isTransparent:true,displayMode:'adaptive',colorTheme:'dark',locale:'en'});
   w.appendChild(sc);box.appendChild(w)}
 
+
+// ---------- pro live layer: intraday 5-min store, day stats, time & sales, visible-first ----------
+const INTRA=new Map(),DAY=new Map(),DIRTY=new Set();let TS=[],TSnew=0,TICKS=[],MODE=store.get('desk.tf','');
+let VIS=[];
+function computeVisible(){const H=innerHeight,W=innerWidth,seen=new Set(),out=[];document.querySelectorAll('[data-lp],[data-heat]').forEach(el=>{const s=el.dataset.lp||el.dataset.heat;if(seen.has(s))return;const r=el.getBoundingClientRect();if(r.width>0&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W){seen.add(s);out.push(s)}});VIS=out}
+let visT=0;function onView(){clearTimeout(visT);visT=setTimeout(()=>{computeVisible();liveSync()},350)}
+addEventListener('scroll',onView,{passive:true});addEventListener('resize',onView);
+function tradesPerMin(){const c=Date.now()-60000;while(TICKS.length&&TICKS[0]<c)TICKS.shift();return TICKS.length}
+function onTick(s,p,tms,v,polled){const b=Math.floor(tms/1000/300)*300;let ar=INTRA.get(s);if(!ar){ar=[];INTRA.set(s,ar)}const l=ar[ar.length-1];
+  if(l&&l[0]===b){l[2]=Math.max(l[2],p);l[3]=Math.min(l[3],p);l[4]=p}else if(!l||b>l[0]){ar.push([b,l?l[4]:p,Math.max(p,l?l[4]:p),Math.min(p,l?l[4]:p),p]);if(ar.length>200)ar.shift()}
+  const d=DAY.get(s);if(d){d.h=Math.max(d.h,p);d.l=Math.min(d.l,p)}else DAY.set(s,{o:p,h:p,l:p});DIRTY.add(s);
+  if(!polled){TICKS.push(Date.now());if(cur&&cur.s===s){TS.push([tms,p,v]);TSnew++;if(TS.length>60)TS.shift()}}}
+function seedLive(){for(const [s,raw] of Object.entries(TOP.intraday||{})){const ar=[];for(const x of raw){const b=Math.floor(x[0]/300)*300,l=ar[ar.length-1];if(l&&l[0]===b){l[2]=Math.max(l[2],x[2]);l[3]=Math.min(l[3],x[3]);l[4]=x[4]}else ar.push([b,x[1],x[2],x[3],x[4]])}if(!ar.length)continue;INTRA.set(s,ar);const hs=ar.map(x=>x[2]),ls=ar.map(x=>x[3]);DAY.set(s,{o:ar[0][1],h:Math.max(...hs),l:Math.min(...ls)})}
+  for(const r of IDX.rows){if(r[9]!=null&&r[10]!=null&&!DAY.has(r[0]))DAY.set(r[0],{o:r[9],h:r[10],l:r[11]})}}
+function paintRows(all){const set=all?null:DIRTY;
+  document.querySelectorAll('[data-rng]').forEach(el=>{const s=el.dataset.rng;if(set&&!set.has(s))return;const d=DAY.get(s);if(!d)return;const p=LIVEPX.get(s)??ROWS.get(s)?.[2];const sp=el.querySelectorAll('span');sp[0].textContent=usd(d.l);sp[1].textContent=usd(d.h);
+    const x=d.h>d.l?Math.max(0,Math.min(100,(p-d.l)/(d.h-d.l)*100)):50;el.querySelector('i').style.left=x+'%'});
+  document.querySelectorAll('[data-spark]').forEach(el=>{const s=el.dataset.spark;if(set&&!set.has(s))return;const ar=INTRA.get(s);if(!ar||ar.length<2){el.innerHTML='';return}
+    const cs=ar.map(x=>x[4]),pv=PREV.get(s)??cs[0],mn=Math.min(pv,...cs),mx=Math.max(pv,...cs),y=v=>28-(mx>mn?(v-mn)/(mx-mn)*26:13);
+    const col=cs[cs.length-1]>=pv?'var(--g)':'var(--r)';
+    el.innerHTML=`<line x1="0" x2="100" y1="${y(pv).toFixed(1)}" y2="${y(pv).toFixed(1)}" stroke="var(--line)" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/><polyline points="${cs.map((v,i)=>`${(i/(cs.length-1)*100).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`});
+  if(!all)DIRTY.clear()}
+function renderTS(){const box=$('#ts');if(!box||!cur||!cur.s)return;const s=cur.s,d=DAY.get(s),p=LIVEPX.get(s);
+  const on=LIVE.status==='on';const lt=ms=>new Date(ms).toLocaleTimeString(LANG==='bn'?'bn-BD':'en-GB',{hour12:false});
+  if(box.dataset.s!==s){box.dataset.s=s;TS=[];TSnew=0}
+  const stats=`<div class="box"><h3>${esc(t('day_title'))}<small>${esc(s)}</small></h3><dl class="dstats"><div><dt>${esc(t('day_last'))}</dt><dd>${usd(p??ROWS.get(s)?.[2])}</dd></div><div><dt>${esc(t('day_open'))}</dt><dd>${d?usd(d.o):'—'}</dd></div><div><dt>${esc(t('day_high'))}</dt><dd class="g">${d?usd(d.h):'—'}</dd></div><div><dt>${esc(t('day_low'))}</dt><dd class="r">${d?usd(d.l):'—'}</dd></div><div><dt>${esc(t('day_prev'))}</dt><dd>${usd(PREV.get(s))}</dd></div><div><dt>${esc(t('day_trades'))}</dt><dd>${on?TS.length:'—'}</dd></div></dl></div>`;
+  let tape;if(!on)tape=`<p class="mute" style="margin:0">${esc(t('ts_off'))}</p>`;else if(!TS.length)tape=`<p class="mute" style="margin:0">${esc(t('ts_wait'))}</p>`;
+  else{const rows=[];for(let i=TS.length-1;i>=Math.max(0,TS.length-30);i--){const x=TS[i],pr=TS[i-1],dir=pr?(x[1]>pr[1]?'up':x[1]<pr[1]?'dn':''):'';rows.push(`<li class="${dir}${TS.length-1-i<TSnew?' new':''}"><span>${lt(x[0])}</span><span class="p">${usd(x[1])}</span><span class="v">${x[2]?fmt(x[2],0):''}</span></li>`)}tape=`<ul class="tape2">${rows.join('')}</ul>`}
+  box.innerHTML=stats+`<div class="box"><h3>${esc(t('ts_title'))}<small>${esc(t('ts_src'))}</small></h3>${tape}</div>`;TSnew=0}
+function setMode(m){MODE=m;store.set('desk.tf',m);document.querySelectorAll('[data-tf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===m));drawCurrent()}
+document.querySelectorAll('[data-tf]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.tf)));
+function drawCurrent(){if(!cur||!chart)return;if(!MODE)MODE=store.get('desk.fh','')?'5m':'1d';document.querySelectorAll('[data-tf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===MODE));
+  const old=$('#chartmsg');if(old)old.remove();
+  if(MODE==='5m'){drawIntra(cur);return}
+  chart.applyOptions({timeScale:{timeVisible:false}});$('#s-cap').textContent=t(cur.bars?'chart_cap':'chart_cap_b');
+  if(cur.bars)drawFull(cur);else if(cur.quick)drawQuick(cur.quick.cl,cur.quick.now)}
+function drawIntra(x){clearChart();const c=pal(),ar=INTRA.get(x.s)||[];chart.applyOptions({timeScale:{timeVisible:true,secondsVisible:false}});$('#rsichart').hidden=true;
+  S.c.applyOptions({autoscaleInfoProvider:o=>o()});
+  if(!ar.length){const m=document.createElement('div');m.id='chartmsg';m.className='chartmsg';m.textContent=t(LIVE.status==='on'?'intra_build':'intra_off');$('#chart').appendChild(m)}
+  S.c.setData(ar.map(b=>({time:b[0],open:b[1],high:b[2],low:b[3],close:b[4]})));
+  const pv=PREV.get(x.s);if(pv)plines.push(S.c.createPriceLine({price:pv,color:c.ink,lineStyle:3,lineWidth:1,title:t('day_prev')}));
+  if(x.plan&&x.light!=='r'){plines.push(S.c.createPriceLine({price:x.plan.stop,color:c.down,lineStyle:2,lineWidth:2,title:'Stop loss'}));plines.push(S.c.createPriceLine({price:x.plan.target,color:c.up,lineStyle:2,lineWidth:2,title:'Target'}))}
+  chart.timeScale().fitContent();$('#s-cap').textContent=t('chart_cap_5m')}
+
 // ---------- language and boot ----------
 function renderAll(){i18nStatic();if(!TOP)return;renderTop();renderWatch();renderTiles();renderMovers();renderStar();renderLive();drawHeat();reapplyLive();if(cur&&cur.s)tvLink(cur.s);if(cur&&cur.s){const r=ROWS.get(cur.s);if(r)open(cur.s,false)}}
 document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;store.set('desk.lang',LANG);renderAll()}));
-$('#more').addEventListener('change',()=>{if(cur&&cur.bars)drawFull(cur)});
+$('#more').addEventListener('change',()=>{if(cur)drawCurrent()});
 new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
 setInterval(clock,1000);
 i18nStatic();$('#stamp').textContent=t('loading');
 Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/top.json').then(r=>r.json())]).then(([idx,top])=>{
-  IDX=idx;TOP=top;idx.rows.forEach(r=>{ROWS.set(r[0],r);const pv=r[2]&&r[3]!=null?r[2]/(1+r[3]/100):null;if(pv)PREV.set(r[0],pv)});(top.heat||[]).forEach(r=>{if(r[3]&&r[2]!=null)PREV.set(r[0],r[3]/(1+r[2]/100))});(top.mood||[]).filter(Boolean).forEach(m=>{if(m.close&&m.chg!=null)PREV.set(m.s,m.close/(1+m.chg/100))});(top.top3_detail?Object.values(top.top3_detail):[]).forEach(x=>{if(x.live)PREV.set(x.s,x.close)});makeCharts();i18nStatic();renderTop();renderWatch();renderTiles();renderMovers();drawHeat();renderTape();liveStart();renderLive();
+  IDX=idx;TOP=top;idx.rows.forEach(r=>{ROWS.set(r[0],r);const pv=r[2]&&r[3]!=null?r[2]/(1+r[3]/100):null;if(pv)PREV.set(r[0],pv)});(top.heat||[]).forEach(r=>{if(r[3]&&r[2]!=null)PREV.set(r[0],r[3]/(1+r[2]/100))});(top.mood||[]).filter(Boolean).forEach(m=>{if(m.close&&m.chg!=null)PREV.set(m.s,m.close/(1+m.chg/100))});(top.top3_detail?Object.values(top.top3_detail):[]).forEach(x=>{if(x.live)PREV.set(x.s,x.close)});makeCharts();i18nStatic();seedLive();renderTop();renderWatch();renderTiles();renderMovers();drawHeat();renderTape();setTimeout(()=>{computeVisible();liveStart();renderLive()},300);
   const saved=store.get('desk.sym','');open(ROWS.has(saved)?saved:top.top3[0],false);
 }).catch(e=>{$('#stamp').textContent='Could not load data ('+e.message+'). Try again in a few minutes.'});
 }

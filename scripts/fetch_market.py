@@ -1,7 +1,7 @@
 """Step 1: every US-listed stock from Yahoo's screener -> screener.json
 Step 2: full 2-year daily candles for the most traded stocks + watchlist -> bars/<SYM>.json
 Step 3: 6-month daily closes (spark) for all the rest -> spark.json
-Usage: fetch_market.py OUTDIR [screener|bars|spark|all] [N_TIER_A]
+Usage: fetch_market.py OUTDIR [screener|bars|spark|intraday|all] [N_TIER_A] [EXTRA,SYMBOLS]
 The watchlist below is always included; edit it to follow your own stocks."""
 import json, os, sys, time, urllib.request, http.cookiejar, urllib.parse
 
@@ -134,9 +134,33 @@ def spark():
     print("spark", len(out), "of", len(rest))
 
 
+def intraday():
+    """Today's 5-minute bars for the watchlist, the morning top 3, SPY and QQQ (seeds the live chart)."""
+    os.makedirs(f"{OUT}/intraday", exist_ok=True)
+    syms = list(WATCH)
+    try:
+        syms += [x for x in json.load(open(f"{OUT}/top3_morning.json")).get("top3", []) if x not in syms]
+    except Exception:
+        pass
+    extra = sys.argv[4].split(",") if len(sys.argv) > 4 and sys.argv[4] else []
+    syms += [x for x in extra if x not in syms]
+    n = 0
+    for s in syms:
+        try:
+            j = getj(f"https://query2.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(s.replace('.', '-'))}?range=1d&interval=5m")
+            json.dump(j["chart"]["result"][0], open(f"{OUT}/intraday/{s}.json", "w"))
+            n += 1
+        except Exception as e:
+            print("intraday fail", s, str(e)[:80])
+        time.sleep(0.3)
+    print("intraday", n, "of", len(syms))
+
+
 if STEP in ("screener", "all"):
     screener()
 if STEP in ("bars", "all"):
     bars()
 if STEP in ("spark", "all"):
     spark()
+if STEP in ("intraday", "all"):
+    intraday()

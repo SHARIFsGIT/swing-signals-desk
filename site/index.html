@@ -206,10 +206,12 @@ th{font-weight:600;color:var(--mute);font-size:12.5px}td.rr,th.rr{text-align:rig
     <div class="light" id="s-light"></div>
     <div class="sgrid">
       <div>
-        <label class="tog"><input type="checkbox" id="more"><span data-i18n="more_ind"></span></label>
+        <div class="ctool"><div class="tf" role="group" aria-label="Timeframe"><button type="button" data-tf="5m" data-i18n="tf_5m"></button><button type="button" data-tf="1d" data-i18n="tf_1d"></button></div>
+        <label class="tog"><input type="checkbox" id="more"><span data-i18n="more_ind"></span></label></div>
         <div class="fig" id="chart" role="img" aria-label="Price chart"></div>
         <div class="fig small" id="rsichart" hidden role="img" aria-label="RSI"></div>
         <p class="figcap" id="s-cap"></p>
+        <div class="ts" id="ts"></div>
       </div>
       <div class="side" id="s-side"></div>
     </div>
@@ -218,6 +220,37 @@ th{font-weight:600;color:var(--mute);font-size:12.5px}td.rr,th.rr{text-align:rig
 </section>
 
 <style>
+
+.ctool{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px}
+.tf{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--bg)}
+.tf button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;min-height:36px;color:var(--ink)}
+.tf button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctool .tog{margin:0}
+.chartmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--mute);font-size:14px;pointer-events:none;z-index:3}
+.ts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;margin-top:14px}
+.ts .box{padding:14px;align-content:start}
+.ts h3{font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ts h3 small{font:500 12px Inter,sans-serif;color:var(--mute)}
+.dstats{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:0;font-size:14px}
+.dstats dt{color:var(--mute);font-size:12px}.dstats dd{margin:0;font-weight:700;font-family:Inter;font-variant-numeric:tabular-nums}
+.tape2{list-style:none;margin:0;padding:0;font:13px/1.5 Inter,sans-serif;font-variant-numeric:tabular-nums;max-height:220px;overflow:auto}
+.tape2 li{display:grid;grid-template-columns:76px 1fr auto;gap:8px;padding:2px 4px;border-radius:4px}
+.tape2 li.new{animation:fu 1s ease-out}.tape2 li.dn.new{animation:fd 1s ease-out}
+.tape2 .p{font-weight:700;text-align:right}.tape2 .v{color:var(--mute);text-align:right;min-width:48px}
+.tape2 li.up .p{color:var(--g)}.tape2 li.dn .p{color:var(--r)}
+.wtable{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:14px}
+.wtable th{font-size:12px;color:var(--mute);font-weight:600;text-align:left;padding:8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.wtable td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.wtable tbody tr{cursor:pointer}.wtable tbody tr:hover{background:var(--panel)}
+.wtable td.n,.wtable th.n{text-align:right;font-family:Inter;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wtable .sym{display:flex;gap:8px;align-items:center}.wtable .sym b{font-family:Inter}.wtable .sym span.mute{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.rng{display:grid;grid-template-columns:auto 90px auto;gap:6px;align-items:center;font:12px Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.rng .bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--r),var(--y),var(--g));opacity:.85}
+.rng .bar i{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;background:var(--ink);transform:translateX(-50%);transition:left .4s}
+.spark2{width:110px;height:30px;display:block}
+.sig{font-size:12.5px;font-weight:700;white-space:nowrap}
+@media(max-width:900px){.ts{grid-template-columns:1fr}.wtable .hide-m{display:none}}
+@media(max-width:600px){.wtable{font-size:13.5px}.wtable .sym span.mute{display:none}.rng{grid-template-columns:70px}.rng span{display:none}.spark2{width:70px}}
 .wl h2,.gl h2{font-size:clamp(24px,2.6vw,32px)}
 .wlist{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
 .wlist button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:56px}
@@ -229,7 +262,7 @@ th{font-weight:600;color:var(--mute);font-size:12.5px}td.rr,th.rr{text-align:rig
 .foot .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
 .foot h3{font-size:15px;color:var(--ink);margin-bottom:6px}.foot p{margin:0}
 </style>
-<section class="band wl"><div class="wrap"><h2 data-i18n="my_t"></h2><p class="mute" style="margin:4px 0 0" data-i18n="my_sub"></p><ul class="wlist" id="wlist"></ul></div></section>
+<section class="band wl"><div class="wrap"><h2 data-i18n="my_t"></h2><p class="mute" style="margin:4px 0 0" data-i18n="my_sub"></p><div style="overflow-x:auto"><table class="wtable" id="wtable"><thead><tr><th data-i18n="th_stock"></th><th class="n" data-i18n="th_last"></th><th class="n hide-m" data-i18n="th_chg"></th><th class="n" data-i18n="th_chgp"></th><th class="hide-m" data-i18n="th_range"></th><th data-i18n="th_spark"></th><th class="hide-m" data-i18n="th_sig"></th></tr></thead><tbody id="wlist"></tbody></table></div></div></section>
 <section class="band gl"><div class="wrap"><h2 data-i18n="gl_title"></h2><div class="glist" id="glist"></div></div></section>
 <footer class="band foot"><div class="wrap">
   <div><h3 data-i18n="f1_h"></h3><p data-i18n="f1"></p></div>

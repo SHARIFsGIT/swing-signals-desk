@@ -1,6 +1,12 @@
 // Plain-language text for the beginner version. Bangla is written as people speak it, not translated word by word.
 window.I18N = {
 en: {
+  th_stock: "Stock", tf_5m: "Today · 5 min", tf_1d: "Daily", th_last: "Last", th_chg: "Change", th_chgp: "Change %", th_range: "Day range", th_spark: "Today", th_sig: "Signal",
+  day_title: "Today", day_last: "Last", day_open: "Open", day_high: "High", day_low: "Low", day_prev: "Prev. close", day_trades: "Trades seen",
+  ts_title: "Time & sales", ts_src: "live trades · IEX", ts_off: "Turn on ⚡ Live prices to see every trade as it happens.", ts_wait: "Waiting for the next trade… (none outside US market hours)",
+  intra_build: "Building today's 5-minute chart from live trades — the first candle appears with the next trade.", intra_off: "No 5-minute data saved for this stock. Turn on ⚡ Live prices and the chart builds itself from live trades.",
+  chart_cap_5m: "Today in 5-minute candles, in your time zone. The last candle moves with every trade. Dotted line: yesterday's close. Dashed: stop loss (red) and target (green).",
+  lv_stats: "{n} streaming · {m} trades/min",
   lv_btn: "⚡ Live prices", lv_btn_on: "⚡ Live: on", lv_title: "Live prices, every second",
   lv_what: "Connect a free Finnhub key and the prices, the % changes and today's candle on this page update every second while the US market is open. The signals and the top 3 still refresh every 30 minutes.",
   lv_s1: "Create a free account:", lv_s2: "Copy the API key shown on your Finnhub dashboard.", lv_s3: "Paste it here and press Start. It is saved only in this browser — never on GitHub.",
@@ -91,6 +97,12 @@ en: {
   f3_h: "Revolut and TradingView", f3: "Neither lets outside apps see your account, so you place orders yourself in Revolut. The indicators work like TradingView's built-in ones."
 },
 bn: {
+  th_stock: "শেয়ার", tf_5m: "আজ · ৫ মিনিট", tf_1d: "দৈনিক", th_last: "শেষ দাম", th_chg: "পরিবর্তন", th_chgp: "পরিবর্তন %", th_range: "আজকের রেঞ্জ", th_spark: "আজ", th_sig: "সিগন্যাল",
+  day_title: "আজ", day_last: "শেষ দাম", day_open: "শুরুর দাম", day_high: "সর্বোচ্চ", day_low: "সর্বনিম্ন", day_prev: "গতকালের ক্লোজ", day_trades: "দেখা লেনদেন",
+  ts_title: "লেনদেনের তালিকা (Time & sales)", ts_src: "লাইভ লেনদেন · IEX", ts_off: "প্রতিটি লেনদেন সাথে সাথে দেখতে ⚡ লাইভ দাম চালু করুন।", ts_wait: "পরের লেনদেনের অপেক্ষায়… (আমেরিকার বাজার বন্ধ থাকলে লেনদেন হয় না)",
+  intra_build: "লাইভ লেনদেন থেকে আজকের ৫ মিনিটের চার্ট তৈরি হচ্ছে — পরের লেনদেনেই প্রথম ক্যান্ডেল দেখা যাবে।", intra_off: "এই শেয়ারের ৫ মিনিটের ডেটা সেভ করা নেই। ⚡ লাইভ দাম চালু করলে লাইভ লেনদেন থেকে চার্ট নিজেই তৈরি হবে।",
+  chart_cap_5m: "আজকের ৫ মিনিটের ক্যান্ডেল, আপনার সময় অনুযায়ী। প্রতিটি লেনদেনে শেষ ক্যান্ডেলটা নড়ে। ডট দেওয়া লাইন: গতকালের ক্লোজ। ড্যাশ: স্টপ লস (লাল) আর টার্গেট (সবুজ)।",
+  lv_stats: "{n}টি লাইভ · প্রতি মিনিটে {m}টি লেনদেন",
   lv_btn: "⚡ লাইভ দাম", lv_btn_on: "⚡ লাইভ: চালু", lv_title: "প্রতি সেকেন্ডে লাইভ দাম",
   lv_what: "ফ্রি একটা Finnhub কী (key) যোগ করলে আমেরিকার বাজার খোলা থাকা অবস্থায় এই পেজের দাম, শতাংশ পরিবর্তন আর আজকের ক্যান্ডেল প্রতি সেকেন্ডে আপডেট হবে। সিগন্যাল আর সেরা ৩-এর তালিকা আগের মতোই প্রতি ৩০ মিনিটে আপডেট হবে।",
   lv_s1: "ফ্রি অ্যাকাউন্ট খুলুন:", lv_s2: "Finnhub ড্যাশবোর্ডে যে API key দেখাবে, সেটা কপি করুন।", lv_s3: "এখানে পেস্ট করে Start চাপুন। কী-টা শুধু এই ব্রাউজারেই সেভ থাকে — GitHub-এ কখনো যায় না।",
